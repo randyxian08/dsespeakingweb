@@ -157,7 +157,7 @@ export default function PrivacyPage() {
                 <article className="border-l-2 border-[#48634c] py-2 pl-5">
                   <h3 className="font-semibold">一般練習</h3>
                   <p className="mt-3 text-sm leading-7 text-[#5e5b53]">
-                    錄音預設只留在目前瀏覽器供你回聽，不會因為分析埋點而上傳。訪客學習進度保存在瀏覽器本機。
+                    錄音時不會自動啟動瀏覽器語音識別，錄音預設只留在目前瀏覽器供你回聽，不會因為分析埋點而上傳。訪客學習進度保存在瀏覽器本機。
                   </p>
                 </article>
                 <article className="border-l-2 border-[#48634c] py-2 pl-5">
@@ -169,7 +169,7 @@ export default function PrivacyPage() {
                 <article className="border-l-2 border-[#ad3f29] py-2 pl-5 sm:col-span-2">
                   <h3 className="font-semibold">火山引擎逐字稿與 AI 回饋</h3>
                   <p className="mt-3 text-sm leading-7 text-[#5e5b53]">
-                    當你主動按下「整理成 AI 逐字稿」，網站會把該次錄音轉成 WAV，經本站伺服器傳送到火山引擎作語音識別；逐字稿可再傳給 AI 模型產生學習回饋。這些內容屬於你主動請求的學習處理，不會複製到分析事件表。
+                    當你主動按下「整理成 AI 逐字稿」，網站會把該次錄音轉成 WAV，經本站伺服器傳送到火山引擎作語音識別；只有你按下取得回饋或請組員回應時，題目、逐字稿與相關討論內容才送往火山方舟（北京區）的 DeepSeek 模型。請避免在練習中加入個人資料。這些內容屬於你主動請求的學習處理，不會複製到分析事件表。
                   </p>
                 </article>
               </div>

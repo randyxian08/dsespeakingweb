@@ -1,3 +1,4 @@
+import { practiceHref } from "@/lib/papers/practice";
 import type { Metadata } from "next";
 import { cache } from "react";
 import Link from "next/link";
@@ -49,7 +50,7 @@ export default async function PaperHubPage({ params }: Props) {
   }
 
   const partBQuestions = Array.isArray(paper.part_b_questions)
-    ? (paper.part_b_questions as PartBQuestion[])
+    ? (paper.part_b_questions as (PartBQuestion | string)[]).map(q => typeof q === "string" ? {text:q} : q)
     : [];
   const url = absoluteUrl(`/papers/${paperId}`);
   const jsonLd = [
@@ -92,14 +93,14 @@ export default async function PaperHubPage({ params }: Props) {
           返回真題庫
         </Link>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.45fr]">
-          <section className="rounded-[32px] border border-neutral-200/80 bg-white p-7 shadow-[0_30px_120px_-52px_rgba(15,23,42,0.24)] sm:p-10">
-            <div className="flex flex-col gap-4 border-b border-neutral-100 pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.45fr]">
+          <section className="min-w-0 [overflow-wrap:anywhere] rounded-[32px] border border-neutral-200/80 bg-white p-4 shadow-[0_30px_120px_-52px_rgba(15,23,42,0.24)] sm:p-10">
+            <div className="flex flex-col gap-4 border-b border-neutral-100 pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
               <div>
                 <p className="text-[12px] uppercase tracking-[0.2em] text-neutral-600">
                   {paper.year} · {paper.paper_number}
                 </p>
-                <h1 className="mt-3 font-serif text-[34px] leading-none text-neutral-950 sm:text-[44px]">
+                <h1 className="mt-3 font-serif text-[29px] leading-[1.08] text-neutral-950 sm:text-[44px]">
                   {paper.topic}
                 </h1>
                 <p className="mt-4 text-[15px] leading-7 text-neutral-600">
@@ -107,31 +108,28 @@ export default async function PaperHubPage({ params }: Props) {
                 </p>
               </div>
 
-              <div className="flex gap-3">
-                <Button asChild className="rounded-full bg-[#172019] px-5 text-white hover:bg-[#324036]">
-                  <Link href="/learn/group-discussion/respond-and-build">
-                    先學這題需要的技巧
-                  </Link>
-                </Button>
+              <div className="flex flex-wrap gap-2">
+                <Link href={practiceHref(paper.paper_id)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#172019] px-4 text-sm text-white"><Mic2 size={16} />練 Part A</Link>
+                {partBQuestions.length > 0 && <Link href={practiceHref(paper.paper_id, 0)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#48634c] px-4 text-sm font-semibold text-[#48634c]">練 Part B</Link>}
               </div>
             </div>
 
-            <Tabs defaultValue="overview" className="mt-8">
+            <Tabs defaultValue="part-a" className="mt-5 min-w-0">
               <TabsList
                 variant="line"
-                className="w-full justify-start overflow-x-auto rounded-none border-b border-neutral-100 p-0"
+                className="grid min-h-12 w-full grid-cols-4 rounded-none border-b border-neutral-100 p-0"
               >
-                <TabsTrigger value="overview" className="min-w-fit px-4 py-3 text-[13px]">
-                  Overview
+                <TabsTrigger value="overview" className="min-h-11 min-w-0 px-1 text-[12px]">
+                  概覽
                 </TabsTrigger>
-                <TabsTrigger value="part-a" className="min-w-fit px-4 py-3 text-[13px]">
+                <TabsTrigger value="part-a" className="min-h-11 min-w-0 px-1 text-[12px]">
                   Part A
                 </TabsTrigger>
-                <TabsTrigger value="part-b" className="min-w-fit px-4 py-3 text-[13px]">
+                <TabsTrigger value="part-b" className="min-h-11 min-w-0 px-1 text-[12px]">
                   Part B
                 </TabsTrigger>
-                <TabsTrigger value="discussion" className="min-w-fit px-4 py-3 text-[13px]">
-                  Discussion
+                <TabsTrigger value="discussion" className="min-h-11 min-w-0 px-1 text-[12px]">
+                  討論
                 </TabsTrigger>
               </TabsList>
 
@@ -147,13 +145,13 @@ export default async function PaperHubPage({ params }: Props) {
                   </div>
                   <div className="rounded-[24px] border border-neutral-200 bg-[#faf9f5] p-6">
                     <p className="text-[12px] uppercase tracking-[0.18em] text-neutral-600">
-                      Discussion activity
+                      討論 activity
                     </p>
                     <p className="mt-3 font-serif text-[28px] text-neutral-950">
                       {posts.length}
                     </p>
                     <p className="mt-1 text-[13px] leading-6 text-neutral-500">
-                      這份 paper 目前有 {posts.length} 篇公開討論，可以從整體分析一路看到 Part B 答法與模擬復盤。
+                      {posts.length ? "切換到討論，看看其他人的想法。" : "尚未有討論。可以先練習，再分享你的想法。"}
                     </p>
                   </div>
                 </div>
@@ -232,13 +230,16 @@ export default async function PaperHubPage({ params }: Props) {
                       <p className="mt-3 text-[15px] leading-7 text-neutral-700">
                         {question.text}
                       </p>
+                      <Link prefetch={false} href={practiceHref(paper.paper_id, index)} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#48634c] px-4 text-sm text-white">
+                        <Mic2 size={16}/>練習第 {index + 1} 題 · 60 秒
+                      </Link>
                     </div>
                   ))}
                 </div>
               </TabsContent>
 
               <TabsContent value="discussion" className="pt-8">
-                <div className="space-y-5">
+                <div className="min-w-0 space-y-5">
                   {!forumReady && (
                     <div className="rounded-[24px] border border-amber-200 bg-amber-50/70 p-5 text-[14px] leading-7 text-amber-900">
                       這個 paper hub 已經可用；等論壇 migration 套用後，這裡會開始顯示留言、收藏和同題討論。
@@ -268,7 +269,7 @@ export default async function PaperHubPage({ params }: Props) {
             </Tabs>
           </section>
 
-          <aside className="space-y-5">
+          <aside className="min-w-0 space-y-5">
             <div className="rounded-[28px] border border-neutral-200/80 bg-white p-6">
               <p className="eyebrow text-[#665f55]">
                 Practice this paper

@@ -61,7 +61,10 @@ export async function consumeAiRateLimit(
   action: AiRateLimitAction,
 ) {
   const { data, error } = await supabase.rpc("consume_ai_rate_limit", { p_action: action });
-  if (error) throw new Error("AI rate-limit service unavailable");
+  if (error) {
+    console.error("AI quota check failed", { action, code: error.code });
+    throw new Error("AI rate-limit service unavailable");
+  }
   const row = Array.isArray(data) ? data[0] : data;
   if (!isRateLimitRow(row)) throw new Error("AI rate-limit service returned an invalid response");
   if (!row.allowed) throw new AiRateLimitError(row.retry_after_seconds);

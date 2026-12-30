@@ -1,3 +1,4 @@
+import { speaking2026Papers } from "@/lib/papers/speaking-2026";
 import Link from "next/link";
 import {
   ArrowDownRight,
@@ -41,24 +42,6 @@ const learningSteps = [
   },
 ];
 
-const paperPrompts = [
-  {
-    year: "2026",
-    title: "Promoting reading culture",
-    focus: "小組討論 · 校園生活",
-  },
-  {
-    year: "2025",
-    title: "A meaningful school visit",
-    focus: "個人回應 · 個人經驗",
-  },
-  {
-    year: "2024",
-    title: "Healthy use of technology",
-    focus: "個人回應 · 發表意見",
-  },
-];
-
 export default function HomePage() {
   return (
     <div className="min-h-screen overflow-hidden bg-[#f3efe4]">
@@ -83,6 +66,10 @@ export default function HomePage() {
                 先看清題目，按下麥克風，直接用自己的英文說一次；說完再學如何開始、回應、展開、轉題與總結。
               </p>
               <HomePrimaryAction />
+              <div className="flex flex-wrap gap-x-6 text-sm font-semibold text-[#48634c] sm:col-span-2">
+                <Link href="/papers" className="inline-flex min-h-11 items-center gap-2">歷屆口試真題 <ArrowRight size={16}/></Link>
+                <Link href="/learn/2027-speaking" className="inline-flex min-h-11 items-center gap-2">2027 備試週計劃 <ArrowRight size={16}/></Link>
+              </div>
             </div>
           </div>
 
@@ -210,12 +197,12 @@ export default function HomePage() {
           </div>
 
           <div className="grid gap-px border border-[#bdb3a2] bg-[#bdb3a2] md:grid-cols-3">
-            {paperPrompts.map((paper) => (
-              <Link key={`${paper.year}-${paper.title}`} href="/papers" className="group flex min-h-72 flex-col bg-[#f3efe4] p-6 transition-colors hover:bg-[#faf7ef] sm:p-8">
-                <span className="font-mono text-xs text-[#ad3f29]">{paper.year}</span>
-                <h3 className="mt-12 font-serif text-3xl leading-tight tracking-[-0.03em]">{paper.title}</h3>
+            {speaking2026Papers.map((paper) => (
+              <Link key={paper.id} href={`/papers/2026-speaking#${paper.id}`} className="group flex min-h-72 flex-col bg-[#f3efe4] p-6 transition-colors hover:bg-[#faf7ef] sm:p-8">
+                <span className="font-mono text-xs text-[#ad3f29]">2026 · {paper.paperNumber} · 考生分享</span>
+                <h3 className="mt-12 font-serif text-3xl leading-tight tracking-[-0.03em]">{paper.topic}</h3>
                 <div className="mt-auto flex items-end justify-between border-t border-[#bdb3a2] pt-5">
-                  <span className="text-xs text-[#6d695f]">{paper.focus}</span>
+                  <span className="text-xs text-[#6d695f]">Part A 討論 · {paper.partBQuestions.length} 題 Part B</span>
                   <ArrowDownRight className="h-5 w-5 transition-transform group-hover:translate-x-1 group-hover:translate-y-1" />
                 </div>
               </Link>

@@ -13,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes = [
     "",
     "/learn",
+    "/learn/2027-speaking",
     "/learn/group-discussion",
     "/learn/individual-response",
     "/papers",
@@ -30,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...routes.map((route, index) => ({
       url: `${SITE_ORIGIN}${route}`,
-      lastModified: CONTENT_RELEASE_DATE,
+      lastModified: ["/papers", "/papers/2026-speaking", "/learn/2027-speaking"].includes(route) ? new Date("2026-12-30T12:00:00Z") : CONTENT_RELEASE_DATE,
       changeFrequency: route === "/forum" ? "daily" as const : route.startsWith("/papers") ? "monthly" as const : "weekly" as const,
       priority: index === 0 ? 1 : route.includes("/learn/") ? 0.8 : 0.7,
     })),

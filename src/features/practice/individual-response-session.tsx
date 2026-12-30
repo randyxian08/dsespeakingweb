@@ -64,7 +64,7 @@ export function IndividualResponseSession({
       name: "practice_started",
       surface: "practice",
       context: "practice-session",
-      contentId: paperId ?? lesson.slug,
+      contentId: lesson.slug,
       mode: "individual-response",
       authState: user ? "authenticated" : "anonymous",
     });
@@ -213,7 +213,7 @@ export function IndividualResponseSession({
                   <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#4f4b44]">{notes}</p>
                 </aside>
               ) : null}
-              <div className="mt-6"><PracticeCoach maxSeconds={60} mode="individual-response" task={lesson.prompt} paperId={paperId} onBeforeLogin={() => saveSessionDraft("speak", notes)} /></div>
+              <div className="mt-6"><PracticeCoach maxSeconds={60} mode="individual-response" task={lesson.prompt} contentId={lesson.slug} paperId={paperId} onBeforeLogin={() => saveSessionDraft("speak", notes)} /></div>
             </section>
           ) : null}
         </section>

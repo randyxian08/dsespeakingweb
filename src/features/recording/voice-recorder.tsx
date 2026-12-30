@@ -13,35 +13,6 @@ import type { PracticeMode } from "@/lib/learning/types";
 
 export type RecorderState = "idle" | "recording" | "recorded" | "text";
 
-interface SpeechRecognitionAlternativeLike {
-  transcript: string;
-}
-
-interface SpeechRecognitionResultLike {
-  readonly length: number;
-  readonly isFinal: boolean;
-  readonly [index: number]: SpeechRecognitionAlternativeLike;
-}
-
-interface SpeechRecognitionEventLike extends Event {
-  readonly resultIndex: number;
-  readonly results: ArrayLike<SpeechRecognitionResultLike>;
-}
-
-interface SpeechRecognitionLike {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-interface SpeechRecognitionConstructorLike {
-  new (): SpeechRecognitionLike;
-}
-
 type VoiceRecorderProps = {
   maxSeconds?: number;
   mode: PracticeMode;
@@ -69,14 +40,6 @@ function classifyRecordingError(error: unknown): ProductEventErrorCode {
   return "recording-failed";
 }
 
-function getSpeechRecognitionConstructor() {
-  const speechWindow = window as Window & {
-    SpeechRecognition?: SpeechRecognitionConstructorLike;
-    webkitSpeechRecognition?: SpeechRecognitionConstructorLike;
-  };
-  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null;
-}
-
 export function VoiceRecorder({
   maxSeconds = 60,
   mode,
@@ -95,10 +58,12 @@ export function VoiceRecorder({
   const [state, setState] = useState<RecorderState>("idle");
   const [seconds, setSeconds] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [previousUrl, setPreviousUrl] = useState<string | null>(null);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [syncRecording, setSyncRecording] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const { user, supabase } = useUser();
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -106,7 +71,6 @@ export function VoiceRecorder({
   const audioRef = useRef<HTMLAudioElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef<number | null>(null);
   const sessionIdRef = useRef<string | null>(null);
@@ -138,9 +102,12 @@ export function VoiceRecorder({
 
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
-    recognitionRef.current?.stop();
     if (audioUrl) URL.revokeObjectURL(audioUrl);
   }, [audioUrl]);
+
+  useEffect(() => () => {
+    if (previousUrl) URL.revokeObjectURL(previousUrl);
+  }, [previousUrl]);
 
   const startRecording = async () => {
     setError(null);
@@ -192,8 +159,6 @@ export function VoiceRecorder({
       recorder.onstop = async () => {
         if (stopHandled) return;
         stopHandled = true;
-        recognitionRef.current?.stop();
-        recognitionRef.current = null;
         if (recordingHadError) {
           activeStream.getTracks().forEach((track) => track.stop());
           streamRef.current = null;
@@ -210,7 +175,11 @@ export function VoiceRecorder({
         streamRef.current = null;
         recorderRef.current = null;
         const duration = startedAtRef.current ? Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000)) : 1;
-        recordPractice(duration);
+        try {
+          recordPractice(duration);
+        } catch {
+          setSaveMessage("瀏覽器未能記錄進度，你仍可回聽。");
+        }
         if (analyticsContext) {
           trackProductEvent({
             name: "recording_completed",
@@ -226,18 +195,25 @@ export function VoiceRecorder({
         startedAtRef.current = null;
         setState("recorded");
         if (syncRecording && user) {
-          const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
-          const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
-          const { error: uploadError } = await supabase.storage.from("speaking-recordings").upload(path, blob, { contentType: mimeType });
-          if (uploadError) {
-            setSaveMessage("錄音仍可在本頁回放，但雲端儲存失敗。請稍後再試。");
-          } else {
-            const { data: session, error: sessionError } = await supabase.from("practice_sessions").insert({ user_id: user.id, mode, paper_id: paperId ?? null, task_text: task, status: "recorded", duration_seconds: duration, recording_path: path }).select("id").single();
-            if (session?.id) {
-              sessionIdRef.current = session.id;
-              onSessionChange?.(session.id);
+          setSaving(true);
+          try {
+            const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
+            const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+            const { error: uploadError } = await supabase.storage.from("speaking-recordings").upload(path, blob, { contentType: mimeType });
+            if (uploadError) {
+              setSaveMessage("錄音仍可在本頁回放，但雲端儲存失敗。請稍後再試。");
+            } else {
+              const { data: session, error: sessionError } = await supabase.from("practice_sessions").insert({ user_id: user.id, mode, paper_id: paperId ?? null, task_text: task, status: "recorded", duration_seconds: duration, recording_path: path }).select("id").single();
+              if (session?.id) {
+                sessionIdRef.current = session.id;
+                onSessionChange?.(session.id);
+              }
+              setSaveMessage(sessionError ? "錄音已私人儲存，但未能建立練習記錄。" : "錄音已儲存到你的私人練習記錄。");
             }
-            setSaveMessage(sessionError ? "錄音已私人儲存，但未能建立練習記錄。" : "錄音已儲存到你的私人練習記錄。");
+          } catch {
+            setSaveMessage("未能儲存錄音，你仍可在本頁回聽。");
+          } finally {
+            setSaving(false);
           }
         }
       };
@@ -257,34 +233,8 @@ export function VoiceRecorder({
       }
       onRecordingStart?.();
       setState("recording");
-
-      const SpeechRecognition = getSpeechRecognitionConstructor();
-      if (SpeechRecognition && onTranscriptChange) {
-        try {
-          const recognition = new SpeechRecognition();
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          recognition.lang = "en-HK";
-          recognition.onresult = (event) => {
-            let draft = "";
-            for (let index = 0; index < event.results.length; index += 1) {
-              draft += event.results[index][0]?.transcript ?? "";
-            }
-            if (draft.trim()) onTranscriptChange(draft.trim());
-          };
-          recognition.onerror = () => {
-            recognitionRef.current = null;
-          };
-          recognition.start();
-          recognitionRef.current = recognition;
-        } catch {
-          recognitionRef.current = null;
-        }
-      }
     } catch (recordingError) {
       stream?.getTracks().forEach((track) => track.stop());
-      recognitionRef.current?.stop();
-      recognitionRef.current = null;
       streamRef.current = null;
       recorderRef.current = null;
       const errorName = recordingError instanceof DOMException ? recordingError.name : "";
@@ -313,9 +263,10 @@ export function VoiceRecorder({
   };
 
   const reset = () => {
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    if (audioBlob && mode === "individual-response") setPreviousUrl(URL.createObjectURL(audioBlob));
     setAudioUrl(null);
     setAudioBlob(null);
+    setSyncRecording(false);
     setSeconds(0);
     setError(null);
     setSaveMessage(null);
@@ -342,7 +293,7 @@ export function VoiceRecorder({
   };
 
   const transcribeRecording = async () => {
-    if (!audioBlob) return;
+    if (!audioBlob || saving || transcribing) return;
     setError(null);
     setSaveMessage(null);
     setTranscribing(true);
@@ -359,7 +310,8 @@ export function VoiceRecorder({
       clientErrorCode = "network-failed";
       const response = await fetch("/api/ai/transcribe", { method: "POST", body: form });
       requestReachedServer = true;
-      const data = (await response.json()) as { ok?: boolean; transcript?: string; sessionId?: string; error?: string };
+      if (response.status === 413) throw new Error("錄音檔案太大，請縮短錄音或自行補上逐字稿。");
+      const data = (await response.json().catch(() => ({}))) as { ok?: boolean; transcript?: string; sessionId?: string; error?: string };
       if (!response.ok || !data.ok || !data.transcript) {
         if (response.status === 401) throw new Error("請先登入，再使用 AI 逐字稿。");
         if (response.status === 429) throw new Error("你剛才生成逐字稿的次數較多，請稍後再試。錄音仍保留在本頁。");
@@ -404,12 +356,18 @@ export function VoiceRecorder({
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             {state === "idle" ? <Button onClick={startRecording} className="h-24 w-24 flex-col rounded-full bg-[#ad3f29] px-3 text-white shadow-[0_0_0_10px_rgba(173,63,41,0.10)] hover:bg-[#aa3d27]"><Mic className="mb-1 h-6 w-6" /><span>開始說</span></Button> : null}
             {state === "recording" ? <Button ref={stopButtonRef} onClick={() => recorderRef.current?.stop()} className="h-24 w-24 flex-col rounded-full bg-[#172019] px-3 text-white shadow-[0_0_0_10px_rgba(23,32,25,0.10)]"><Square className="mb-1 h-5 w-5" /><span>說完了</span></Button> : null}
-            {state === "recorded" && audioUrl ? <><audio ref={audioRef} controls src={audioUrl} aria-label="你的練習錄音" className="w-full max-w-md" />{user && showAccountOptions ? <Button onClick={transcribeRecording} disabled={transcribing} aria-busy={transcribing} className="min-h-11 rounded-full bg-[#48634c] px-5 text-white hover:bg-[#384f3c]">{transcribing ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <FileAudio className="mr-2 h-4 w-4" />}整理成 AI 逐字稿</Button> : null}<Button onClick={reset} variant="outline" className="min-h-11 rounded-full border-[#9f9687]"><RotateCcw className="mr-2 h-4 w-4" />再說一次</Button></> : null}
+            {state === "recorded" && audioUrl ? <><audio ref={audioRef} controls src={audioUrl} aria-label="你的練習錄音" className="w-full max-w-md" />{user && showAccountOptions ? <Button onClick={transcribeRecording} disabled={saving || transcribing} aria-busy={transcribing} className="min-h-11 rounded-full bg-[#48634c] px-5 text-white hover:bg-[#384f3c]">{transcribing ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <FileAudio className="mr-2 h-4 w-4" />}整理成 AI 逐字稿</Button> : null}<Button disabled={saving || transcribing} onClick={reset} variant="outline" className="min-h-11 rounded-full border-[#9f9687]"><RotateCcw className="mr-2 h-4 w-4" />再說一次</Button></> : null}
           </div>
+          {previousUrl && state !== "recording" && <details className="mx-auto mt-5 max-w-md border-t border-[#c9c0b1] text-left">
+            <summary className="cursor-pointer py-3 text-sm font-semibold">比較上一段錄音 · 只留在本頁</summary>
+            <audio controls src={previousUrl} aria-label="上一段錄音" className="w-full" />
+            <button type="button" className="min-h-11 text-sm underline" onClick={() => setPreviousUrl(null)}>移除上一段</button>
+          </details>}
           {error ? <p ref={errorRef} tabIndex={-1} role="alert" className="mx-auto mt-5 max-w-md outline-none text-sm leading-6 text-[#a74231]">{error}</p> : null}
+          {saving ? <p role="status" className="mt-4 text-sm">正在儲存私人錄音…</p> : null}
           {saveMessage ? <p role="status" className="mx-auto mt-5 max-w-md text-sm leading-6 text-[#48634c]">{saveMessage}</p> : null}
           {state === "recorded" && user && showAccountOptions ? <p className="mx-auto mt-4 max-w-xl text-xs leading-5 text-[#665f55]">按下「整理成 AI 逐字稿」後，錄音會轉成 WAV 並傳送到火山引擎進行識別；逐字稿會儲存到你的私人記錄。原始錄音只會在勾選上方選項時儲存。</p> : null}
-          {error && allowTextFallback ? <button type="button" onClick={useTextFallback} className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs text-[#6d695f] underline underline-offset-4"><Type className="h-3.5 w-3.5" />麥克風無法使用，開啟文字後備</button> : null}
+          {error && state === "idle" && allowTextFallback ? <button type="button" onClick={useTextFallback} className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs text-[#6d695f] underline underline-offset-4"><Type className="h-3.5 w-3.5" />麥克風無法使用，開啟文字後備</button> : null}
         </div>
       )}
     </div>

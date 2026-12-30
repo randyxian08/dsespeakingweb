@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { sharedPaper } from "@/lib/papers/practice";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, Check, MessageCircleMore } from "lucide-react";
@@ -37,23 +39,26 @@ export default async function GroupDiscussionSessionPage({ searchParams }: { sea
   let returnHref = "/practice/group-discussion";
   let returnLabel = "重新選題";
 
-  if (paperId && paperId.length <= 100) {
-    const { data: paper } = await createPublicClient()
+  if (paperId !== undefined) {
+    if (typeof paperId !== "string" || !paperId || paperId.length > 100) notFound();
+    const shared = sharedPaper(paperId);
+    const { data: paper, error } = shared ? { data: shared, error: null } : await createPublicClient()
       .from("pastpaper_papers")
       .select("id,paper_id,paper_number,year,topic,part_a_title,part_a_discussion_points")
       .eq("paper_id", paperId)
       .maybeSingle();
-    if (paper) {
-      selected = {
-        title: `${paper.year} ${paper.paper_number} · ${paper.topic}`,
-        starter: paper.part_a_title,
-        move: paper.part_a_discussion_points[0] ?? "Respond to the focus, add a new consideration, then invite another view.",
-        sourceLabel: "Past paper focus",
-      };
-      databasePaperId = paper.id;
-      returnHref = `/papers/${paper.paper_id}`;
-      returnLabel = "返回這份真題";
-    }
+    if (error) throw new Error("Unable to load paper");
+    if (!paper) notFound();
+
+    selected = {
+      title: `${paper.year} ${paper.paper_number} · ${paper.topic}`,
+      starter: shared ? shared.part_a_title : `Let’s start with ${paper.topic}. I suggest we discuss this point first: “${paper.part_a_discussion_points[0] || paper.part_a_title}” What would you add?`,
+      move: "Respond to this suggestion, add a concrete example and invite a different view.",
+      sourceLabel: "Practice partner · sample opening",
+    };
+    databasePaperId = paper.id;
+    returnHref = shared ? `/papers/2026-speaking#${paper.paper_id}` : `/papers/${paper.paper_id}`;
+    returnLabel = "返回這份真題";
   }
 
   const task = `${selected.sourceLabel}: “${selected.starter}” ${selected.move}`;
@@ -75,7 +80,7 @@ export default async function GroupDiscussionSessionPage({ searchParams }: { sea
               <p className="mt-2 text-base leading-7 text-[#4f4b44]">{selected.move}</p>
               <p className="mt-3 text-xs leading-5 text-[#665f55]">You mentioned … → I agree / I see the point, but … → Add one reason or example → Invite a response.</p>
             </div>
-            <div className="mt-6"><PracticeCoach maxSeconds={45} mode="group-discussion" task={task} paperId={databasePaperId} /></div>
+            <div className="mt-6"><PracticeCoach key={task} maxSeconds={45} mode="group-discussion" task={task} contentId={paperId} paperId={databasePaperId} /></div>
           </section>
           <aside className="space-y-4">
             <div className="paper-surface paper-rule p-6"><MessageCircleMore className="h-5 w-5 text-[#48634c]" /><p className="mt-5 font-serif text-2xl">完成標準</p><ul className="mt-5 space-y-3 text-sm leading-6 text-[#6d695f]">{["點出上一位同學的具體觀點", "清楚表明同意、補充或反駁", "加入新的原因、例子或限制", "留下讓別人接話的位置"].map((item) => <li key={item} className="flex gap-2"><Check className="mt-1 h-3.5 w-3.5 shrink-0 text-[#48634c]" />{item}</li>)}</ul></div>

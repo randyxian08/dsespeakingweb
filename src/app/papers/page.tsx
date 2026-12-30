@@ -3,6 +3,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Button } from "@/components/ui/button";
 import { PaperCard } from "@/components/papers/paper-card";
 import { fetchPaperCatalog } from "@/lib/forum/server";
+import { speaking2026Papers } from "@/lib/papers/speaking-2026";
 import { Search, LibraryBig, ArrowRight } from "lucide-react";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -26,6 +27,11 @@ export default async function PapersPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  const keyword = params.q?.trim().toLowerCase() ?? "";
+  const shared = (!params.year || params.year === "all" || params.year === "2026") ? speaking2026Papers.filter(paper =>
+    [paper.topic, paper.paperNumber, "2026", ...paper.partBQuestions, ...paper.partADiscussionPoints]
+      .some(text => text.toLowerCase().includes(keyword))
+  ) : [];
   const sort = params.sort ?? "latest";
   const requestedPage = Number.parseInt(params.page ?? "1", 10);
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
@@ -56,78 +62,16 @@ export default async function PapersPage({
 
       <main id="main-content">
       <section className="border-b border-[#bdb3a2] bg-[#48634c] text-[#faf7ef]">
-        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-          <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="eyebrow text-[#ced6cf]">
-                Papers Archive
-              </p>
-              <h1 className="display-title mt-4 max-w-3xl text-[48px] leading-[0.9] sm:text-[72px]">
-                真題不是收藏品，
-                <br />
-                要用來開口練習。
-              </h1>
-              <p className="mt-6 max-w-2xl text-[16px] leading-8 text-[#dce3dc]">
-                先看題目需要哪一種能力，再學方法、準備關鍵詞，最後進入 Part A 或 Part B 計時練習。
-              </p>
+              <p className="eyebrow text-[#dce3dc]">English Paper 4</p>
+              <h1 className="mt-2 font-serif text-3xl sm:text-5xl">歷屆口試真題</h1>
             </div>
-
-            <div className="border border-white/30 bg-[#f3efe4] p-6 text-[#172019]">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-                  <p className="text-[12px] uppercase tracking-[0.15em] text-neutral-600">
-                    Archive
-                  </p>
-                  <p className="mt-3 text-[26px] font-serif text-neutral-950">
-                    {catalog.total}
-                  </p>
-                  <p className="mt-1 text-[13px] text-neutral-500">
-                    可瀏覽的 speaking papers
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-                  <p className="text-[12px] uppercase tracking-[0.15em] text-neutral-600">
-                    This page
-                  </p>
-                  <p className="mt-3 text-[26px] font-serif text-neutral-950">
-                    {catalog.papers.filter((paper) => paper.discussionCount > 0).length}
-                  </p>
-                  <p className="mt-1 text-[13px] text-neutral-500">
-                    本頁有討論的題組
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-5 rounded-2xl border border-neutral-200 bg-white p-4 text-[14px] leading-7 text-neutral-600">
-                建議用法：選一份題目，先判斷所需技巧，再完成一次 Part A 回應和一次 Part B 錄音。
-              </div>
-            </div>
+            <Link href="/learn/2027-speaking" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">2027 備試週計劃 <ArrowRight size={15}/></Link>
           </div>
-
-          <div className="mt-8 border border-white/30 bg-[#172019] p-6 text-white sm:p-7">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">
-                  2026 Special Page
-                </p>
-                <h2 className="mt-3 font-serif text-[30px] leading-none text-white">
-                  2026 DSE Speaking Past Paper 最全整理
-                </h2>
-                <p className="mt-4 max-w-2xl text-[14px] leading-7 text-neutral-300">
-                  按 Part A 與 Part B 整理考生分享題目，並直接連到相應的學習和練習流程。
-                </p>
-              </div>
-              <Button asChild className="h-11 rounded-full bg-white px-6 text-[14px] text-neutral-900 hover:bg-neutral-100">
-                <Link href="/papers/2026-speaking">
-                  打開 2026 專頁
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-
-          <form className="mt-10 grid gap-3 rounded-[28px] border border-neutral-200/80 bg-[#faf9f5] p-4 sm:grid-cols-[1.6fr_0.8fr_0.8fr_auto]">
-            <div className="relative">
+          <form className="mt-4 grid grid-cols-2 gap-2 text-[#172019] sm:grid-cols-[1.6fr_0.8fr_0.8fr_auto]">
+            <div className="relative col-span-2 sm:col-span-1">
               <label htmlFor="paper-search" className="sr-only">搜尋真題</label>
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-300" />
               <input
@@ -135,8 +79,8 @@ export default async function PapersPage({
                 type="search"
                 name="q"
                 defaultValue={params.q ?? ""}
-                placeholder="搜尋年份、paper number、topic 或 Part A 標題..."
-                className="h-12 w-full rounded-2xl border border-neutral-200 bg-white pl-11 pr-4 text-[14px] text-neutral-700 outline-none transition focus:border-neutral-300"
+                placeholder="搜尋年份、卷號或主題"
+                className="h-12 w-full min-w-0 rounded-xl border border-neutral-200 bg-white pl-11 pr-4 text-[14px] text-neutral-700 outline-none transition focus:border-neutral-300"
               />
             </div>
             <label htmlFor="paper-year" className="sr-only">按年份篩選</label>
@@ -144,10 +88,11 @@ export default async function PapersPage({
               id="paper-year"
               name="year"
               defaultValue={params.year ?? "all"}
-              className="h-12 rounded-2xl border border-neutral-200 bg-white px-4 text-[14px] text-neutral-600 outline-none"
+              className="h-12 min-w-0 rounded-xl border border-neutral-200 bg-white px-4 text-[14px] text-neutral-600 outline-none"
             >
               <option value="all">全部年份</option>
-              {catalog.years.map((year) => (
+              <option value="2026">2026（考生分享）</option>
+              {catalog.years.filter(year => year !== 2026).map((year) => (
                 <option key={year} value={year}>
                   {year}
                 </option>
@@ -158,14 +103,14 @@ export default async function PapersPage({
               id="paper-sort"
               name="sort"
               defaultValue={sort}
-              className="h-12 rounded-2xl border border-neutral-200 bg-white px-4 text-[14px] text-neutral-600 outline-none"
+              className="h-12 min-w-0 rounded-xl border border-neutral-200 bg-white px-4 text-[14px] text-neutral-600 outline-none"
             >
               <option value="latest">按年份排序</option>
               <option value="trending">按討論熱度排序</option>
             </select>
             <Button
               type="submit"
-              className="h-12 rounded-2xl bg-neutral-900 px-6 text-[14px] text-white hover:bg-neutral-800"
+              className="col-span-2 h-12 rounded-xl bg-neutral-900 sm:col-span-1 px-6 text-[14px] text-white hover:bg-neutral-800"
             >
               篩選
             </Button>
@@ -174,13 +119,20 @@ export default async function PapersPage({
       </section>
 
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-        {!catalog.forumReady && (
-          <div className="mb-6 rounded-[24px] border border-amber-200 bg-amber-50/70 p-5 text-[14px] leading-7 text-amber-900">
-            真題頁已經可以使用；如果你還沒執行論壇 migration，討論數和互動功能會先顯示為空，執行後就會自動接上。
-          </div>
+        {page === 1 && shared.length > 0 && (
+          <section className="mb-7 border-l-4 border-[#ad3f29] bg-[#faf7ef] px-5 py-4">
+            <Link href="/papers/2026-speaking" className="inline-flex min-h-11 items-center gap-3 font-serif text-2xl font-semibold">
+              2026 DSE Speaking <ArrowRight size={20}/>
+            </Link>
+            <p className="mb-2 text-sm text-[#665f55]">考生分享 · 附模擬開場、逐題錄音和答題示範</p>
+            <div className="flex flex-wrap gap-2">
+              {shared.map(paper => (
+                <Link key={paper.id} href={`/papers/2026-speaking#${paper.id}`} className="inline-flex min-h-11 items-center rounded-full border border-[#bdb3a2] px-4 text-sm font-medium hover:bg-[#eee7da]">{paper.paperNumber} · {paper.topic}</Link>
+              ))}
+            </div>
+          </section>
         )}
-
-        {catalog.papers.length === 0 ? (
+        {catalog.papers.length === 0 ? (page === 1 && shared.length > 0 ? null :
           <div className="rounded-[28px] border border-neutral-200/80 bg-white px-6 py-16 text-center">
             <LibraryBig className="mx-auto h-8 w-8 text-neutral-300" />
             <h2 className="mt-4 font-serif text-[28px] text-neutral-950">

@@ -6,7 +6,7 @@
 
 ## 主要功能
 
-- 四步 onboarding：按目标、薄弱环节和时间生成首周学习建议。
+- 首次体验：直接录音回听，另有七天口试计划和本地自检。
 - Group Discussion 教学：回应同学、扩展观点、邀请发言、处理分歧和总结。
 - Individual Response 教学：选择、解释、比较、预测和个人经验题型。
 - 真题练习：从历届题目直接进入 Part A 或 Part B 学习流程。
@@ -19,7 +19,7 @@
 
 - Next.js App Router、React、TypeScript、Tailwind CSS
 - Supabase Auth、PostgreSQL、Row Level Security 和 Storage
-- 豆包实时模型：结构化反馈和讨论伙伴
+- 火山方舟 DeepSeek：结构化反馈和讨论伙伴，模型失败时显示独立标记的规则提示
 - 火山引擎录音文件识别：英语逐字稿
 - Vercel 部署，Cloudflare 提供 DNS、DDoS 和机器人防护
 
@@ -59,14 +59,18 @@ npm run build
 ```text
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
-DOUBAO_APP_KEY=
-DOUBAO_RESOURCE_ID=
-DOUBAO_REALTIME_WS_URL=
+ARK_API_KEY=
+ARK_MODEL=deepseek-v4-1-flash-261214
+DOUBAO_APP_ID=
+DOUBAO_ACCESS_KEY=
+ANALYTICS_INGEST_TOKEN=
 DOUBAO_ASR_RESOURCE_ID=
 DOUBAO_ASR_URL=
 ```
 
-不要把实际值提交到 Git。AI 与 ASR 环境变量只应由服务端读取。
+不要把实际值提交到 Git。AI 与 ASR 环境变量只应由服务端读取。模型和语音识别使用独立凭据。默认不启动浏览器语音识别。主动转写时，浏览器转为 16 kHz 单声道 WAV，限制 4,000,000 字节。
+
+限流函数以调用者身份运行，需要 authenticated 对 private schema 的 USAGE，以及限流表原有的行级策略。分析表不授予访问权。数据库版本发生分歧时先比对远端迁移记录，避免重放旧迁移。
 
 ## 数据库
 
@@ -89,6 +93,8 @@ DOUBAO_ASR_URL=
 - `/practice/group-discussion`：小组讨论练习
 - `/practice/individual-response`：个人回应练习
 - `/papers`：历届真题
+- `/papers/2026-speaking`：考生分享题目、原创提示与练习
+- `/learn/2027-speaking`：七天备试计划
 - `/progress`：个人进度
 
 旧 `/rooms` 入口只保留安全重定向，不再提供会议室功能。

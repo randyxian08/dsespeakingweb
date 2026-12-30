@@ -2,7 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { bucketLatency, classifyAnalyticsOutcome, type ProductEventErrorCode } from "@/lib/analytics/events";
 import { recordServerProductEvent } from "@/lib/analytics/server";
 import { buildBasicDiscussionDrill } from "@/lib/ai/basic-coaching";
-import { DoubaoRealtimeEntitlementError, probeDoubaoRealtime } from "@/lib/ai/doubao-realtime";
+import { requestCoaching } from "@/lib/ai/ark";
 import { buildGroupDiscussionPrompt, normaliseLearningText, parseGroupDiscussionResponse } from "@/lib/ai/learning-prompts";
 import { AiRateLimitError, consumeAiRateLimit, requireAiUser, requireSameOriginJsonRequest } from "@/lib/ai/require-user";
 import { saveDiscussionTurns } from "@/lib/learning/practice-persistence";
@@ -35,16 +35,12 @@ export async function POST(request: NextRequest) {
     if (requestedRound < 1 || requestedRound > 3) throw new Error("round is invalid");
     analyticsRound = requestedRound;
     const partnerRole = requestedRound % 2 === 1 ? "Student A" : "Student B";
-    const sessionId = typeof body.sessionId === "string" ? body.sessionId : null;
+    const sessionId = parseOptionalUuid(body.sessionId, "sessionId");
     const paperId = parseOptionalUuid(body.paperId, "paperId");
     analyticsContentId = paperId ?? undefined;
     await consumeAiRateLimit(supabase, "teammate");
-    let result;
-    try {
-      result = await probeDoubaoRealtime({ text: buildGroupDiscussionPrompt(context, learnerTurn, { partnerRole, previousTurns }), model: "O", timeoutMs: 20_000 });
-    } catch (providerError) {
-      if (!(providerError instanceof DoubaoRealtimeEntitlementError)) throw providerError;
-
+    const result = await requestCoaching("discussion", buildGroupDiscussionPrompt(context, learnerTurn, { partnerRole, previousTurns }), parseGroupDiscussionResponse);
+    if (!result) {
       const basicCoaching = buildBasicDiscussionDrill(learnerTurn);
       after(async () => {
         await Promise.all([
@@ -81,7 +77,7 @@ export async function POST(request: NextRequest) {
         evidenceSource: "local_rules",
       });
     }
-    const response = parseGroupDiscussionResponse(result.chatText);
+    const response = result.value;
     const savedSessionId = await saveDiscussionTurns({ supabase, userId: user.id, mode: "group-discussion", task: context, transcript: learnerTurn, sessionId, paperId }, response);
     after(() => recordServerProductEvent(request, {
       name: "discussion_turn_completed",
@@ -125,6 +121,6 @@ export async function POST(request: NextRequest) {
       contentId: analyticsContentId,
       round: analyticsRound,
     }));
-    return NextResponse.json({ ok: false, error: message }, { status, headers });
+    return NextResponse.json({ ok: false, error: status >= 500 ? "暫時未能完成練習，請稍後再試。" : message }, { status, headers });
   }
 }

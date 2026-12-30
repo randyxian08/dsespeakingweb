@@ -9,7 +9,7 @@ import { parseOptionalUuid } from "@/lib/ids";
 
 export const runtime = "nodejs";
 
-const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 4_000_000;
 const ALLOWED_AUDIO_TYPES = new Set(["audio/wav", "audio/x-wav", "audio/mpeg", "audio/ogg"]);
 
 function classifyTranscriptionError(status: number): ProductEventErrorCode {
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     const mode = form.get("mode") === "group-discussion" ? "group-discussion" : "individual-response";
     analyticsMode = mode;
     const task = normaliseLearningText(form.get("task"), "task", 1600);
-    const existingSessionId = typeof form.get("sessionId") === "string" ? String(form.get("sessionId")) : null;
+    const existingSessionId = parseOptionalUuid(form.get("sessionId"), "sessionId");
     const paperId = parseOptionalUuid(form.get("paperId"), "paperId");
     analyticsContentId = paperId ?? undefined;
     await consumeAiRateLimit(supabase, "transcription");
@@ -80,6 +80,9 @@ export async function POST(request: NextRequest) {
       authState: status === 401 ? "anonymous" : undefined,
       contentId: analyticsContentId,
     }));
-    return NextResponse.json({ ok: false, error: message }, { status, headers });
+    const hint = message.startsWith("No recognisable speech")
+      ? "未能辨認語音，請先回聽並檢查咪高峰音量。"
+      : "未能產生逐字稿，請稍後重試或按回聽內容自行補上逐字稿。";
+    return NextResponse.json({ ok: false, error: hint }, { status, headers });
   }
 }

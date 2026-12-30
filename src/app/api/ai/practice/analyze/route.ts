@@ -2,7 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { bucketLatency, classifyAnalyticsOutcome, type ProductEventErrorCode } from "@/lib/analytics/events";
 import { recordServerProductEvent } from "@/lib/analytics/server";
 import { buildBasicAssessmentCoaching } from "@/lib/ai/basic-coaching";
-import { DoubaoRealtimeEntitlementError, probeDoubaoRealtime } from "@/lib/ai/doubao-realtime";
+import { requestCoaching } from "@/lib/ai/ark";
 import { normaliseLearningText } from "@/lib/ai/learning-prompts";
 import { buildAssessmentPrompt, parsePracticeAssessment } from "@/lib/ai/practice-assessment";
 import { AiRateLimitError, consumeAiRateLimit, requireAiUser, requireSameOriginJsonRequest } from "@/lib/ai/require-user";
@@ -31,16 +31,12 @@ export async function POST(request: NextRequest) {
     analyticsMode = mode;
     const task = normaliseLearningText(body.task, "task", 1600);
     const transcript = normaliseLearningText(body.transcript, "transcript", 5000);
-    const sessionId = typeof body.sessionId === "string" ? body.sessionId : null;
+    const sessionId = parseOptionalUuid(body.sessionId, "sessionId");
     const paperId = parseOptionalUuid(body.paperId, "paperId");
     analyticsContentId = paperId ?? undefined;
     await consumeAiRateLimit(supabase, "assessment");
-    let result;
-    try {
-      result = await probeDoubaoRealtime({ text: buildAssessmentPrompt(mode, task, transcript), model: "O", timeoutMs: 25_000, includeTtsPcmS16le: false });
-    } catch (providerError) {
-      if (!(providerError instanceof DoubaoRealtimeEntitlementError)) throw providerError;
-
+    const result = await requestCoaching("assessment", buildAssessmentPrompt(mode, task, transcript), (raw) => parsePracticeAssessment(raw, mode));
+    if (!result) {
       const basicCoaching = buildBasicAssessmentCoaching(mode, transcript);
       const savedSessionId = await saveBasicCoaching(
         { supabase, userId: user.id, mode, task, transcript, sessionId, paperId },
@@ -79,7 +75,7 @@ export async function POST(request: NextRequest) {
         evidenceSource: "local_rules",
       });
     }
-    const assessment = parsePracticeAssessment(result.chatText, mode);
+    const assessment = result.value;
     const savedSessionId = await saveAssessment({ supabase, userId: user.id, mode, task, transcript, sessionId, paperId }, assessment);
     after(() => recordServerProductEvent(request, {
       name: "analysis_completed",
@@ -121,6 +117,6 @@ export async function POST(request: NextRequest) {
       authState: status === 401 ? "anonymous" : undefined,
       contentId: analyticsContentId,
     }));
-    return NextResponse.json({ ok: false, error: message }, { status, headers });
+    return NextResponse.json({ ok: false, error: status >= 500 ? "暫時未能完成練習，請稍後再試。" : message }, { status, headers });
   }
 }

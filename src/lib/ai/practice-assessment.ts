@@ -76,6 +76,7 @@ export function buildAssessmentPrompt(mode: PracticeMode, task: string, transcri
     "Return one valid JSON object only: no markdown, no prose outside JSON.",
     "This is formative practice, not an official exam score. Use integer training levels 1 to 5.",
     "Judge only evidence visible in the transcript. Do not judge pronunciation, audible fluency, pace, eye contact, confidence, or other audio-only delivery features.",
+    "Write summary and nextStep in concise Traditional Chinese for Hong Kong students, retaining English examples. Keep criterion names in English.",
     "Each evidence field must quote or closely identify the learner's actual words. If evidence is missing, say so plainly and lower only the affected criterion.",
     `Use exactly these four criteria in this order: ${criteria.join(", ")}.`,
     'Schema: {"trainingLevel":1,"summary":"...","caveat":"Transcript-only formative signal; not an official score.","rubrics":[{"criterion":"...","trainingLevel":1,"evidence":"...","nextStep":"..."}]}',

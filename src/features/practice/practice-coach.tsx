@@ -17,6 +17,7 @@ type PracticeCoachProps = {
   mode: PracticeMode;
   task: string;
   paperId?: string;
+  contentId?: string;
   onBeforeLogin?: () => void;
 };
 
@@ -109,7 +110,7 @@ async function readAiResponse(response: Response): Promise<AiFeedbackSuccess> {
   throw new Error("教練服務返回了無法辨認的結果；逐字稿仍保留，請稍後重試。");
 }
 
-export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }: PracticeCoachProps) {
+export function PracticeCoach({ maxSeconds, mode, task, paperId, contentId = paperId, onBeforeLogin }: PracticeCoachProps) {
   const { user, loading } = useUser();
   const router = useRouter();
   const [transcript, setTranscript] = useState("");
@@ -129,6 +130,7 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }
   const discussionCompletionTrackedRef = useRef(false);
   const practiceStartedTrackedRef = useRef(false);
   const checks = selfCheckItems[mode];
+  const focus = assessment?.rubrics.reduce((a, b) => a.trainingLevel <= b.trainingLevel ? a : b);
   const completedDiscussionRounds = discussionTurns.filter((turn) => turn.speaker === "ai").length;
   const nextDiscussionRound = completedDiscussionRounds + 1;
   const hasTranscript = Boolean(transcript.trim());
@@ -147,11 +149,11 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }
       name: "practice_started",
       surface: "practice",
       context: "practice-session",
-      ...(paperId ? { contentId: paperId } : {}),
+      contentId,
       mode,
       authState: user ? "authenticated" : "anonymous",
     });
-  }, [loading, mode, paperId, user]);
+  }, [loading, mode, contentId, user]);
 
   useEffect(() => {
     try {
@@ -214,7 +216,7 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }
       name: "auth_started",
       surface: "practice",
       context: "feedback",
-      contentId: paperId,
+      contentId,
       mode,
       authState: "anonymous",
     });
@@ -231,7 +233,7 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }
       name: "discussion_completed",
       surface: "practice",
       context: "practice-session",
-      contentId: paperId,
+      contentId,
       mode: "group-discussion",
       outcome: context === "three_rounds" ? "success" : "cancelled",
       authState: user ? "authenticated" : "anonymous",
@@ -357,7 +359,7 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }
           analyticsContext={{
             surface: "practice",
             context: "practice-session",
-            contentId: paperId,
+            contentId,
           }}
           onRecordingStart={clearCurrentAttempt}
           onReset={clearCurrentAttempt}
@@ -380,7 +382,7 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }
           {showTranscriptEditor ? (
             <div className="mt-5">
               <label htmlFor="transcript-draft" className="block text-sm font-semibold text-[#26352a]">
-                {isTextFallback ? "輸入你原本會說的英文答案" : "只修正 AI 聽錯的字，不要把答案改寫成文章"}
+                {isTextFallback ? "輸入你原本會說的英文答案" : "按回聽內容逐字記錄或修正，保留原本的說法"}
               </label>
               <p id="transcript-help" className="mt-2 text-xs leading-5 text-[#665f55]">
                 {isTextFallback ? "這個欄位只會在麥克風無法使用時出現。" : "保留自己真正說過的內容，讓回饋仍然有錄音證據。"}
@@ -402,17 +404,22 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }
           ) : (
             <p role="status" className="mt-5 border-l-2 border-[#ad3f29] pl-4 text-sm leading-6 text-[#665f55]">
               {user
-                ? "錄音已完成。若瀏覽器沒有產生即時文字，請按上方的「整理成 AI 逐字稿」。"
-                : "錄音已完成，但這個瀏覽器沒有產生即時逐字稿。你仍可回放或再說一次；文字輸入不會成為預設步驟。"}
+                ? "按「整理成 AI 逐字稿」才會傳送錄音。你也可以一邊回聽，一邊自行補上逐字稿。"
+                : "可以免費回聽和重錄。想取得回饋？先按回聽內容補上逐字稿，登入後即可分析。離開本頁後錄音會清除。"}
             </p>
           )}
 
+          {!hasTranscript && !showTranscriptEditor ? (
+            <Button variant="outline" onClick={() => setEditingTranscript(true)} className="mt-4 min-h-11 rounded-full">
+              <PencilLine className="mr-2 h-4 w-4" />回聽並補上逐字稿
+            </Button>
+          ) : null}
           {(hasTranscript || showTranscriptEditor) ? (
             <div id="transcript-count" className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#665f55]">
               <span>{transcript.trim().split(/\s+/).filter(Boolean).length} words · {transcript.length}/5000</span>
               {!isTextFallback && hasTranscript ? (
                 <Button type="button" variant="outline" onClick={() => setEditingTranscript((current) => !current)} className="min-h-11 rounded-full border-[#9f9687]">
-                  <PencilLine className="mr-2 h-4 w-4" />{editingTranscript ? "完成修正" : "修正 AI 聽錯的字"}
+                  <PencilLine className="mr-2 h-4 w-4" />{editingTranscript ? "完成修正" : "修正逐字稿"}
                 </Button>
               ) : null}
             </div>
@@ -447,6 +454,7 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }
             </div>
           ) : null}
 
+          {user && actionsAvailable ? <p className="mt-4 text-xs leading-6 text-[#665f55]">要求回饋或組員回應時，題目、逐字稿及相關對話會交由火山方舟 DeepSeek 處理。請先移除個人資料。</p> : null}
           {user && actionsAvailable ? (
             <div className="mt-6 flex flex-wrap gap-3">
               <Button onClick={requestFeedback} disabled={pendingAction !== null} aria-busy={pendingAction === "feedback"} className="rounded-full bg-[#48634c] px-5 text-white hover:bg-[#384f3c]">
@@ -473,6 +481,10 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, onBeforeLogin }
         <section className="paper-surface paper-rule p-6" aria-live="polite">
           <p className="eyebrow flex items-center gap-2 text-[#ad3f29]"><MessageSquareText className="h-4 w-4" />AI coach · formative only</p>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-serif text-2xl">逐字稿訓練量表</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#4f4b44]">{assessment.summary}</p></div><div className="border border-[#ad3f29] px-4 py-3 text-center"><span className="block font-mono text-3xl text-[#ad3f29]">{assessment.trainingLevel}/5</span><span className="mt-1 block text-[10px] uppercase tracking-[0.16em] text-[#665f55]">training signal</span></div></div>
+          {focus && <div className="mt-5 border-l-2 border-[#48634c] bg-[#edf0e8] p-4">
+            <h3 className="font-semibold">下一次先練一項 · {focus.criterion}</h3>
+            <p className="mt-2 text-sm leading-6">{focus.nextStep}</p>
+          </div>}
           <div className="mt-6 grid gap-3 sm:grid-cols-2">{assessment.rubrics.map((rubric) => <article key={rubric.criterion} className="border border-[#c9c0b1] bg-white/45 p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold text-[#26352a]">{rubric.criterion}</h3><span className="font-mono text-sm text-[#ad3f29]">{rubric.trainingLevel}/5</span></div><p className="mt-3 text-xs leading-5 text-[#6d695f]"><strong className="text-[#4f4b44]">證據：</strong>{rubric.evidence}</p><p className="mt-2 text-xs leading-5 text-[#6d695f]"><strong className="text-[#4f4b44]">下一步：</strong>{rubric.nextStep}</p></article>)}</div>
           <p className="mt-5 text-xs leading-5 text-[#665f55]">{assessment.caveat} 不能評估錄音中的發音、可聽流暢度、節奏或眼神交流。</p>
         </section>

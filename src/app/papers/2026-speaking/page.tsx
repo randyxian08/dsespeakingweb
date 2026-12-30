@@ -1,107 +1,71 @@
 import Link from "next/link";
-import type { Metadata } from "next";
+import { ArrowLeft, Mic } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
-import { ArrowLeft } from "lucide-react";
 import { speaking2026Papers } from "@/lib/papers/speaking-2026";
+import { practiceHref } from "@/lib/papers/practice";
 import { buildPageMetadata } from "@/lib/seo";
 import { PaperOpenTracker } from "@/components/analytics/paper-open-tracker";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "2026 DSE Speaking 題目整理",
-  description:
-    "2026 DSE English Paper 4 口試題目整理，包含 Part A Group Interaction 討論點和 Part B Individual Response 問題。",
+export const metadata = buildPageMetadata({
+  title: "2026 DSE Speaking 題目整理與口試練習",
+  description: "2026 DSE English Paper 4 考生分享題目，附 Part A 模擬開場、Part B 逐題錄音、答題提示和英文示範。",
   path: "/papers/2026-speaking",
 });
 
 export default function Speaking2026Page() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#f3efe4] text-[#172019]">
       <PaperOpenTracker contentId="2026-speaking" />
       <Navbar />
-
-      <main id="main-content" className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-        {/* Back */}
-        <Link
-          href="/papers"
-          className="inline-flex items-center gap-2 text-[14px] text-neutral-500 hover:text-neutral-900 transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Papers
-        </Link>
-
-        {/* Header */}
-        <header className="mt-8 mb-12">
-          <h1 className="font-serif text-[32px] sm:text-[40px] font-semibold text-neutral-900 tracking-tight">
-            2026 DSE Speaking
-          </h1>
-          <p className="mt-3 text-[16px] text-neutral-500">
-            Paper 4 口試題目整理，資料來源：考生分享
-          </p>
+      <main id="main-content" className="mx-auto max-w-5xl px-4 pb-20 pt-5 sm:px-8">
+        <Link href="/papers" className="inline-flex min-h-11 items-center gap-2 text-sm"><ArrowLeft size={16} />返回真題庫</Link>
+        <header className="mt-5">
+          <p className="eyebrow text-[#ad3f29]">Paper 4 · 考生分享</p>
+          <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-6xl">2026 DSE Speaking</h1>
+          <p className="mt-3 text-sm leading-6 text-[#59594e]">題目按考生回憶整理，並非官方試卷。模擬開場、提示和示範由本站編寫。免登入即可錄音及回聽。</p>
+          <nav aria-label="選擇題組" className="mt-5 flex flex-wrap gap-2">
+            {speaking2026Papers.map((p) => <a key={p.id} href={`#${p.id}`} className="inline-flex min-h-11 items-center rounded-full border border-[#bdb3a2] px-4 text-sm hover:bg-white">{p.paperNumber} · {p.topic}</a>)}
+          </nav>
         </header>
-
-        {/* Papers */}
-        <div className="space-y-16">
-          {speaking2026Papers.map((paper) => (
-            <article key={paper.id} className="border-t border-neutral-200 pt-8">
-              {/* Paper Header */}
-              <div className="mb-8">
-                <p className="text-[13px] text-neutral-600 mb-2">
-                  {paper.date} {paper.time} · Paper {paper.paperNumber}
-                </p>
-                <h2 className="font-serif text-[24px] sm:text-[28px] font-semibold text-neutral-900">
-                  {paper.topic}
-                </h2>
+        {speaking2026Papers.map((paper) => (
+          <article id={paper.id} key={paper.id} className="mt-9 scroll-mt-20 border-t border-[#48634c]">
+            <header className="flex flex-wrap items-center justify-between gap-4 py-5">
+              <div>
+                <p className="font-mono text-xs text-[#665f55]">{paper.date} {paper.time} · Paper {paper.paperNumber}</p>
+                <h2 className="mt-2 font-serif text-3xl sm:text-4xl">{paper.topic}</h2>
               </div>
-
-              {/* Part A */}
-              <section className="mb-8">
-                <h3 className="text-[13px] font-semibold text-neutral-900 uppercase tracking-wide mb-4">
-                  Part A · Group Interaction
-                </h3>
-                <ul className="space-y-2">
-                  {paper.partADiscussionPoints.map((point, idx) => (
-                    <li
-                      key={idx}
-                      className="flex gap-3 text-[15px] text-neutral-700 leading-relaxed"
-                    >
-                      <span className="text-neutral-600">•</span>
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              {/* Part B */}
-              <section>
-                <h3 className="text-[13px] font-semibold text-neutral-900 uppercase tracking-wide mb-4">
-                  Part B · Individual Response
-                </h3>
-                <ul className="space-y-2">
-                  {paper.partBQuestions.map((q, idx) => (
-                    <li
-                      key={idx}
-                      className="flex gap-3 text-[15px] text-neutral-700 leading-relaxed"
-                    >
-                      <span className="text-neutral-600">•</span>
-                      {q}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </article>
-          ))}
-        </div>
-
-        {/* Footer */}
-        <footer className="mt-16 pt-8 border-t border-neutral-200">
-          <p className="text-[14px] text-neutral-600">
-            題目持續更新中。如有更多資料歡迎到
-            <Link href="/forum" className="text-neutral-600 hover:text-neutral-900 mx-1">
-              論壇
-            </Link>
-            分享。
-          </p>
-        </footer>
+              <div className="flex flex-wrap gap-2">
+                <Link prefetch={false} href={practiceHref(paper.id)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#48634c] px-5 text-sm font-semibold text-white hover:bg-[#263a29]"><Mic size={16}/>練 Part A · 45 秒</Link>
+                <Link prefetch={false} href={practiceHref(paper.id, 0)} className="inline-flex min-h-11 items-center rounded-full border border-[#48634c] px-4 text-sm font-semibold">練 Part B · 60 秒</Link>
+              </div>
+            </header>
+            <section className="border border-[#c9c0b1] bg-[#faf7ef] p-5 sm:p-7">
+              <h3 className="eyebrow text-[#48634c]">Part A · Group Interaction</h3>
+              <ul className="mt-3 list-disc space-y-1 pl-5 leading-7">{paper.partADiscussionPoints.map(point => <li key={point}>{point}</li>)}</ul>
+              <details className="mt-3 border-t border-[#d7cebd]"><summary className="cursor-pointer py-3 text-sm font-semibold">看看模擬組員怎樣開場</summary><p lang="en" className="font-serif text-xl">{paper.starter}</p></details>
+            </section>
+            <section className="mt-7">
+              <h3 className="eyebrow text-[#ad3f29]">Part B · Individual Response</h3>
+              <ol className="mt-3 divide-y divide-[#c9c0b1]">
+                {paper.partBQuestions.map((q, index) => (
+                  <li key={q} className="grid gap-3 py-5 sm:grid-cols-[1fr_auto] sm:items-start">
+                    <div>
+                      <p className="font-mono text-xs text-[#ad3f29]">Q{index + 1}</p>
+                      <p lang="en" className="mt-1 font-serif text-2xl leading-tight">{q}</p>
+                      <details className="mt-1 text-sm leading-7 text-[#465844]">
+                        <summary className="cursor-pointer py-2 font-semibold">答題提示{index === 0 ? "與兩個示範" : ""}</summary>
+                        <p>{paper.hints[index]}</p>
+                        {index === 0 && paper.examples.map((example, i) => <div key={example} className="mt-3 border-l-2 border-[#48634c] pl-4"><b>{i ? "加入細節" : "簡短回答"}</b><p lang="en">{example}</p></div>)}
+                      </details>
+                    </div>
+                    <Link prefetch={false} href={practiceHref(paper.id, index)} aria-label={`練習 ${paper.paperNumber} 第 ${index + 1} 題`} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-[#172019] px-5 text-sm text-white hover:bg-[#48634c]"><Mic size={16}/>練這題 · 60 秒</Link>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </article>
+        ))}
+        <Link href="/forum" className="inline-block py-3 underline underline-offset-4">到論壇分享其他題目</Link>
       </main>
     </div>
   );
