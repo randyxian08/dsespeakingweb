@@ -10,8 +10,8 @@ import type { Lesson } from "@/lib/learning/types";
 function lessonForQuestion(question: string) {
   const value = question.trim().toLowerCase();
   if (/^(which|would you prefer|do you prefer)/.test(value)) return irLessons[0];
-  if (/^(how|what can|what should)/.test(value)) return irLessons[1];
-  if (/^(describe|tell us about|have you|when did|what was)/.test(value)) return irLessons[2];
+  if (/^(how (can|could|should|would you improve)|what can|what should)/.test(value)) return irLessons[1];
+  if (/^(describe|tell us about|have you|when did|what was|how do you|how did you)/.test(value)) return irLessons[2];
   if (/^why/.test(value)) return irLessons[3];
   return irLessons[4];
 }
@@ -39,8 +39,10 @@ export default async function IndividualResponseSessionPage({ searchParams }: { 
     if (!questionText) notFound();
     const questionIndex = Number(question ?? "0");
     const baseLesson = lessonForQuestion(questionText);
+    const hint = shared?.hints[questionIndex];
     lesson = {
       ...baseLesson,
+      steps: hint ? ["先直接回答題目", hint, "用一句話連回問題"] : baseLesson.steps,
       slug: `paper-${paper.paper_id}-${questionIndex + 1}`,
       title: "真題個人回應",
       englishTitle: `${paper.year} ${paper.paper_number} · Part B Question ${questionIndex + 1}`,

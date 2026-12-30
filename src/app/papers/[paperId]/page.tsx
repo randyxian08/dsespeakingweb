@@ -198,7 +198,7 @@ export default async function PaperHubPage({ params }: Props) {
                       key={`${paper.id}-discussion-${index}`}
                       className="flex gap-4 rounded-[20px] border border-neutral-200 bg-white p-5"
                     >
-                      <span className="font-mono text-[13px] text-neutral-300">
+                      <span className="shrink-0 font-mono text-[13px] text-[#665f55]">
                         {String(index + 1).padStart(2, "0")}
                       </span>
                       <p className="text-[15px] leading-7 text-neutral-700">{point}</p>

@@ -18,6 +18,7 @@ export function sharedPaper(id: string) {
     part_a_title: paper.starter,
     part_a_discussion_points: paper.partADiscussionPoints,
     part_b_questions: paper.partBQuestions,
+    hints: paper.hints,
   };
 }
 

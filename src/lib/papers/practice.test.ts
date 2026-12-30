@@ -14,6 +14,7 @@ describe("practice links", () => {
         const url = new URL(practiceHref(paper.id, index), "https://example.org");
         const params = url.searchParams;
         expect(params.get("paperId")).toBe(paper.id);
+        expect(shared?.hints[index]).toBe(paper.hints[index]);
         expect(questionAt(shared?.part_b_questions, params.get("question")!)).toBe(question);
       });
     }

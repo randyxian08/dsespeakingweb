@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bot, Flag, LoaderCircle, MessageSquareText, PencilLine, RotateCcw, ShieldCheck, Sparkles, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -405,10 +406,16 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, contentId = pap
             <p role="status" className="mt-5 border-l-2 border-[#ad3f29] pl-4 text-sm leading-6 text-[#665f55]">
               {user
                 ? "按「整理成 AI 逐字稿」才會傳送錄音。你也可以一邊回聽，一邊自行補上逐字稿。"
-                : "可以免費回聽和重錄。想取得回饋？先按回聽內容補上逐字稿，登入後即可分析。離開本頁後錄音會清除。"}
+                : "可免費回聽和重錄。想用 AI 轉寫？保留此頁，在新分頁登入後回來，便可選擇傳送錄音。你也可以自行補上逐字稿。"}
             </p>
           )}
 
+          {!user && !loading && !hasTranscript && !showTranscriptEditor && recorderState === "recorded" && (
+            <Link href="/login" target="_blank" rel="noopener noreferrer" prefetch={false}
+              className="mr-3 mt-4 inline-flex min-h-11 items-center rounded-full bg-[#48634c] px-5 text-sm font-semibold text-white">
+              在新分頁登入
+            </Link>
+          )}
           {!hasTranscript && !showTranscriptEditor ? (
             <Button variant="outline" onClick={() => setEditingTranscript(true)} className="mt-4 min-h-11 rounded-full">
               <PencilLine className="mr-2 h-4 w-4" />回聽並補上逐字稿
@@ -449,7 +456,7 @@ export function PracticeCoach({ maxSeconds, mode, task, paperId, contentId = pap
           {hasTranscript && loading ? <p className="mt-5 inline-flex items-center gap-2 text-sm text-[#6d695f]"><LoaderCircle className="h-4 w-4 animate-spin" />正在確認登入狀態……</p> : null}
           {hasTranscript && !loading && !user ? (
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-l-2 border-[#ad3f29] bg-[#f3efe4] p-4">
-              <p className="max-w-xl text-sm leading-6 text-[#6d695f]">逐字稿與自我檢查可以直接使用；AI 回饋只開放給已登入學生。登入後會返回同一題，並恢復這份逐字稿。</p>
+              <p className="max-w-xl text-sm leading-6 text-[#6d695f]">逐字稿與自我檢查可以直接使用；AI 回饋只開放給已登入學生。登入後會返回同一題，並恢復這份逐字稿。離開本頁會清除未儲存的錄音。</p>
               <Button type="button" onClick={continueToLogin} className="rounded-full bg-[#172019] text-white">保留逐字稿並登入</Button>
             </div>
           ) : null}
